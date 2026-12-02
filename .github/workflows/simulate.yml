@@ -1,0 +1,26 @@
+# Runs every testbench with Icarus Verilog on each push.
+# A green check on GitHub means all tests passed.
+name: simulate
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Run all testbenches
+        run: |
+          status=0
+          for dir in modules/*/; do
+            name=$(basename "$dir")
+            echo "=== $name ==="
+            if ( cd "$dir" && iverilog -g2012 -o sim.vvp tb_"$name".v $(ls *.v | grep -v '^tb_') && vvp sim.vvp ); then
+              echo "PASS: $name"
+            else
+              echo "FAIL: $name"; status=1
+            fi
+          done
+          exit $status
